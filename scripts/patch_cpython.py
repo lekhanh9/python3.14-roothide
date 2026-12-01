@@ -16,49 +16,23 @@ def patch_scproxy(src_dir: str):
     new_inc = """#include <TargetConditionals.h>
 #if TARGET_OS_IPHONE
 #include <CFNetwork/CFNetwork.h>
-#include <SystemConfiguration/SystemConfiguration.h>
-#ifndef kSCPropNetProxiesExcludeSimpleHostnames
-#define kSCPropNetProxiesExcludeSimpleHostnames kCFNetworkProxiesExcludeSimpleHostnames
-#endif
-#ifndef kSCPropNetProxiesExceptionsList
-#define kSCPropNetProxiesExceptionsList kCFNetworkProxiesExceptionsList
-#endif
-#ifndef kSCPropNetProxiesHTTPEnable
+#define kSCPropNetProxiesExcludeSimpleHostnames CFSTR("ExcludeSimpleHostnames")
+#define kSCPropNetProxiesExceptionsList CFSTR("ExceptionsList")
 #define kSCPropNetProxiesHTTPEnable kCFNetworkProxiesHTTPEnable
-#endif
-#ifndef kSCPropNetProxiesHTTPProxy
 #define kSCPropNetProxiesHTTPProxy kCFNetworkProxiesHTTPProxy
-#endif
-#ifndef kSCPropNetProxiesHTTPPort
 #define kSCPropNetProxiesHTTPPort kCFNetworkProxiesHTTPPort
-#endif
-#ifndef kSCPropNetProxiesHTTPSEnable
-#define kSCPropNetProxiesHTTPSEnable kCFNetworkProxiesHTTPSEnable
-#endif
-#ifndef kSCPropNetProxiesHTTPSProxy
-#define kSCPropNetProxiesHTTPSProxy kCFNetworkProxiesHTTPSProxy
-#endif
-#ifndef kSCPropNetProxiesHTTPSPort
-#define kSCPropNetProxiesHTTPSPort kCFNetworkProxiesHTTPSPort
-#endif
-#ifndef kSCPropNetProxiesFTPEnable
-#define kSCPropNetProxiesFTPEnable kCFNetworkProxiesFTPEnable
-#endif
-#ifndef kSCPropNetProxiesFTPProxy
-#define kSCPropNetProxiesFTPProxy kCFNetworkProxiesFTPProxy
-#endif
-#ifndef kSCPropNetProxiesFTPPort
-#define kSCPropNetProxiesFTPPort kCFNetworkProxiesFTPPort
-#endif
-#ifndef kSCPropNetProxiesGopherEnable
-#define kSCPropNetProxiesGopherEnable kCFNetworkProxiesGopherEnable
-#endif
-#ifndef kSCPropNetProxiesGopherProxy
-#define kSCPropNetProxiesGopherProxy kCFNetworkProxiesGopherProxy
-#endif
-#ifndef kSCPropNetProxiesGopherPort
-#define kSCPropNetProxiesGopherPort kCFNetworkProxiesGopherPort
-#endif
+#define kSCPropNetProxiesHTTPSEnable CFSTR("HTTPSEnable")
+#define kSCPropNetProxiesHTTPSProxy CFSTR("HTTPSProxy")
+#define kSCPropNetProxiesHTTPSPort CFSTR("HTTPSPort")
+#define kSCPropNetProxiesFTPEnable CFSTR("FTPEnable")
+#define kSCPropNetProxiesFTPProxy CFSTR("FTPProxy")
+#define kSCPropNetProxiesFTPPort CFSTR("FTPPort")
+#define kSCPropNetProxiesGopherEnable CFSTR("GopherEnable")
+#define kSCPropNetProxiesGopherProxy CFSTR("GopherProxy")
+#define kSCPropNetProxiesGopherPort CFSTR("GopherPort")
+#define kSCPropNetProxiesSOCKSEnable CFSTR("SOCKSEnable")
+#define kSCPropNetProxiesSOCKSProxy CFSTR("SOCKSProxy")
+#define kSCPropNetProxiesSOCKSPort CFSTR("SOCKSPort")
 #else
 #include <SystemConfiguration/SystemConfiguration.h>
 #endif"""
@@ -74,7 +48,7 @@ def patch_scproxy(src_dir: str):
 #endif"""
     if old_call not in content:
         raise RuntimeError(f"Expected SCDynamicStoreCopyProxies call not found in {p}")
-    content = content.replace(old_call, new_call, 1)
+    content = content.replace(old_call, new_call)
 
     open(p, "w").write(content)
     print("Patched Modules/_scproxy.c for TARGET_OS_IPHONE")
