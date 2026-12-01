@@ -23,6 +23,7 @@ def main():
         real_cc = os.environ.get("REAL_CXX_BIN", "clang++")
 
     args = sys.argv[1:]
+    is_conftest = any("conftest" in a for a in args)
     cmd = [
         real_cc,
         "-arch",
@@ -34,7 +35,7 @@ def main():
         "-D_DARWIN_C_SOURCE",
         "-Wno-unused-command-line-argument",
     ]
-    if not is_cxx:
+    if not is_cxx and not is_conftest:
         cmd.extend([
             "-include",
             f"{sysroot}/usr/include/roothide_iosexec_compat.h",
