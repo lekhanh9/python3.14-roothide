@@ -6,6 +6,7 @@ ac_cv_have_long_long_format=yes
 ac_cv_working_tzset=yes
 ac_cv_little_endian_double=yes
 ac_cv_func_getentropy=no
+ac_cv_func_clock_settime=no
 ac_cv_func_memrchr=no
 ac_cv_func_dup3=no
 ac_cv_func_pipe2=no
