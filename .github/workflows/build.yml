@@ -76,6 +76,7 @@ jobs:
             --disable-test-modules \
             LIBFFI_CFLAGS="-I$ROOTHIDE_SYSROOT/usr/include" \
             LIBFFI_LIBS="-lffi" \
+            LIBS="-lintl" \
             CFLAGS="-O3 -g -fwrapv -Wall" \
             LDFLAGS=""
 
