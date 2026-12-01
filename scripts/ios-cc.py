@@ -41,11 +41,26 @@ def main():
             f"{sysroot}/usr/include/roothide_iosexec_compat.h",
         ])
 
-    # Strip host macOS paths if leaked by pkg-config or build scripts
+    # Strip host macOS paths and adapt dylib install_name / dynamic_lookup for iPhoneOS ld
+    is_dylib = "-dynamiclib" in args
     filtered = []
-    for a in args:
+    skip_next = False
+    for i, a in enumerate(args):
+        if skip_next:
+            skip_next = False
+            continue
         if a == "-Wl,-no_fixup_chains" or "MacOSX.platform" in a or "MacOSX.sdk" in a:
             continue
+        if is_dylib:
+            if a == "-undefined" and i + 1 < len(args) and args[i + 1] == "dynamic_lookup":
+                skip_next = True
+                continue
+            if a == "-Wl,-undefined,dynamic_lookup":
+                continue
+            if a.startswith("-Wl,-install_name,/usr/lib/"):
+                libname = os.path.basename(a.split(",", 2)[2])
+                filtered.append(f"-Wl,-install_name,@rpath/{libname}")
+                continue
         filtered.append(a)
     cmd.extend(filtered)
 
