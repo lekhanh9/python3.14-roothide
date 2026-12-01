@@ -44,7 +44,7 @@ def main():
     # Strip host macOS paths if leaked by pkg-config or build scripts
     filtered = []
     for a in args:
-        if a == "-Wl,-no_fixup_chains":
+        if a == "-Wl,-no_fixup_chains" or "MacOSX.platform" in a or "MacOSX.sdk" in a:
             continue
         filtered.append(a)
     cmd.extend(filtered)

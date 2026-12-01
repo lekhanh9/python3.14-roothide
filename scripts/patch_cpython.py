@@ -109,8 +109,29 @@ def patch_configure(src_dir: str):
             "-framework SystemConfiguration",
             "-framework CFNetwork -framework SystemConfiguration",
         )
-        open(cfg, "w").write(cfg_txt)
-        print("Patched configure to link -framework CFNetwork alongside SystemConfiguration")
+    # Use Procursus libffi via pkg-config instead of Apple macOS SDK libffi
+    if "USING_APPLE_OS_LIBFFI=1" in cfg_txt:
+        cfg_txt = cfg_txt.replace(
+            'LIBFFI_CFLAGS=${LIBFFI_CFLAGS-"-I${SDKROOT}/usr/include/ffi -DUSING_APPLE_OS_LIBFFI=1"}',
+            'LIBFFI_CFLAGS=${LIBFFI_CFLAGS-""}',
+        )
+        cfg_txt = cfg_txt.replace(
+            'CFLAGS="-I${SDKROOT}/usr/include/ffi $CFLAGS"',
+            'CFLAGS="$CFLAGS"',
+        )
+        # Skip Apple OS libffi probe so PKG_CHECK_MODULES([LIBFFI], [libffi]) runs
+        cfg_txt = cfg_txt.replace(
+            'if test "$ac_sys_system" = "Darwin"\nthen : # check for Apple libffi',
+            'if false\nthen : # check for Apple libffi',
+        )
+        # Match actual autoconf output where Apple SDK ffi probe sets have_libffi=yes
+        cfg_txt = cfg_txt.replace(
+            '  have_libffi=yes\n  LIBFFI_CFLAGS=${LIBFFI_CFLAGS-""}',
+            '  have_libffi=missing\n  LIBFFI_CFLAGS=${LIBFFI_CFLAGS-""}',
+        )
+        print("Patched configure to prefer Procursus libffi instead of Apple SDK libffi")
+
+    open(cfg, "w").write(cfg_txt)
 
 
 def patch_posixmodule_ios(src_dir: str):

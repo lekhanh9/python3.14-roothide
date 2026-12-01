@@ -21,3 +21,4 @@ ac_cv_have_chflags=yes
 ac_cv_have_lchflags=yes
 ac_cv_alignof_max_align_t=8
 ac_cv_alignof_size_t=8
+ac_cv_ffi_complex_double_supported=yes

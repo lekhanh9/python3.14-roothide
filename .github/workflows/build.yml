@@ -47,6 +47,7 @@ jobs:
           chmod +x scripts/ios-cc.py wrappers/ios-clang wrappers/ios-clang++
 
           export IOS_SDK_PATH="$(xcrun --sdk iphoneos --show-sdk-path)"
+          export SDKROOT="$IOS_SDK_PATH"
           export ROOTHIDE_SYSROOT="$GITHUB_WORKSPACE/sysroot"
           export REAL_CC_BIN="$(xcrun --sdk iphoneos --find clang)"
           export REAL_CXX_BIN="$(xcrun --sdk iphoneos --find clang++)"
@@ -73,6 +74,8 @@ jobs:
             --with-system-ffi \
             --with-ensurepip=install \
             --disable-test-modules \
+            LIBFFI_CFLAGS="-I$ROOTHIDE_SYSROOT/usr/include" \
+            LIBFFI_LIBS="-lffi" \
             CFLAGS="-O3 -g -fwrapv -Wall" \
             LDFLAGS=""
 
