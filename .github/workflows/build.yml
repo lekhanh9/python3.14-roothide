@@ -1,0 +1,103 @@
+name: Build Python 3.14 for roothide iOS
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    env:
+      PY_VERSION: "3.14.10"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools (ldid, dpkg, autoconf, pkg-config, xz)
+        run: |
+          brew install ldid dpkg autoconf pkg-config xz autoconf-archive
+
+      - name: Fetch Procursus roothide sysroot
+        run: |
+          python3 scripts/fetch_sysroot.py "$GITHUB_WORKSPACE/sysroot"
+
+      - name: Download CPython ${{ env.PY_VERSION }} source
+        run: |
+          curl -fsSL "https://www.python.org/ftp/python/${PY_VERSION}/Python-${PY_VERSION}.tar.xz" -o cpython.tar.xz
+          tar -xf cpython.tar.xz
+          mv "Python-${PY_VERSION}" cpython-src
+
+      - name: Build native macOS build-python (${{ env.PY_VERSION }})
+        run: |
+          mkdir -p build-host install-host
+          cd build-host
+          ../cpython-src/configure --prefix="$GITHUB_WORKSPACE/install-host"
+          make -j"$(sysctl -n hw.ncpu)"
+          make install
+
+      - name: Patch CPython for iOS SDK & roothide
+        run: |
+          python3 scripts/patch_cpython.py "$GITHUB_WORKSPACE/cpython-src"
+
+      - name: Cross-compile CPython ${{ env.PY_VERSION }} for roothide iOS arm64
+        run: |
+          mkdir -p wrappers build-target destdir
+          ln -sf "$GITHUB_WORKSPACE/scripts/ios-cc.py" wrappers/ios-clang
+          ln -sf "$GITHUB_WORKSPACE/scripts/ios-cc.py" wrappers/ios-clang++
+          chmod +x scripts/ios-cc.py wrappers/ios-clang wrappers/ios-clang++
+
+          export IOS_SDK_PATH="$(xcrun --sdk iphoneos --show-sdk-path)"
+          export ROOTHIDE_SYSROOT="$GITHUB_WORKSPACE/sysroot"
+          export REAL_CC_BIN="$(xcrun --sdk iphoneos --find clang)"
+          export REAL_CXX_BIN="$(xcrun --sdk iphoneos --find clang++)"
+          export AR="$(xcrun --sdk iphoneos --find ar)"
+          export RANLIB="$(xcrun --sdk iphoneos --find ranlib)"
+          export READELF=true
+          export STRIP="$(xcrun --sdk iphoneos --find strip)"
+          export PKG_CONFIG_PATH="$ROOTHIDE_SYSROOT/usr/lib/pkgconfig:$ROOTHIDE_SYSROOT/usr/share/pkgconfig"
+          export PKG_CONFIG_LIBDIR="$PKG_CONFIG_PATH"
+          export CONFIG_SITE="$GITHUB_WORKSPACE/config.site"
+          export CC="$GITHUB_WORKSPACE/wrappers/ios-clang"
+          export CXX="$GITHUB_WORKSPACE/wrappers/ios-clang++"
+          export CPP="$CC -E"
+
+          cd build-target
+          ../cpython-src/configure \
+            --host=aarch64-apple-darwin \
+            --build="$(../cpython-src/config.guess)" \
+            --prefix=/usr \
+            --with-build-python="$GITHUB_WORKSPACE/install-host/bin/python3.14" \
+            --with-openssl="$ROOTHIDE_SYSROOT/usr" \
+            --enable-shared \
+            --without-static-libpython \
+            --with-system-ffi \
+            --with-ensurepip=install \
+            --disable-test-modules \
+            CFLAGS="-O3 -g -fwrapv -Wall" \
+            LDFLAGS=""
+
+          make -j"$(sysctl -n hw.ncpu)"
+          make install DESTDIR="$GITHUB_WORKSPACE/destdir"
+
+      - name: Verify built extensions and package .deb / portable bundle
+        run: |
+          echo "=== Built extension modules ==="
+          ls -la destdir/usr/lib/python3.14/lib-dynload/
+          file destdir/usr/bin/python3.14 destdir/usr/lib/libpython3.14.dylib
+          otool -L destdir/usr/bin/python3.14 destdir/usr/lib/libpython3.14.dylib
+          python3 scripts/package_deb.py \
+            "$GITHUB_WORKSPACE/destdir" \
+            "$GITHUB_WORKSPACE/out" \
+            "$GITHUB_WORKSPACE/entitlements.plist" \
+            "$GITHUB_WORKSPACE/sysroot" \
+            "$GITHUB_WORKSPACE/cpython-src" \
+            "$GITHUB_WORKSPACE/wrappers"
+          ls -lh out/*.deb out/*.tar.gz
+
+      - name: Upload debs and portable build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: python3.14-roothide-arm64e
+          path: |
+            out/*.deb
+            out/*.tar.gz
