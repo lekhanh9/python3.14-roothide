@@ -1,0 +1,11 @@
+out/
+sysroot/
+sysroot-debs/
+cpython-src/
+build-host/
+build-target/
+install-host/
+destdir/
+wrappers/
+cpython.tar.xz
+__pycache__/

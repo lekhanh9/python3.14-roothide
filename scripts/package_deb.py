@@ -48,7 +48,10 @@ def sign_all_macho(root_dir: str, entitlements: str):
             p = os.path.join(cur, fn)
             if is_macho(p):
                 os.chmod(p, 0o755)
-                subprocess.run(["ldid", f"-S{entitlements}", p], check=True)
+                if fn.endswith(".dylib") or fn.endswith(".so"):
+                    subprocess.run(["ldid", "-S", p], check=True)
+                else:
+                    subprocess.run(["ldid", f"-S{entitlements}", p], check=True)
                 count += 1
     print(f"Signed {count} Mach-O binaries/libraries with ldid")
 
@@ -121,6 +124,9 @@ def main():
         gp = os.path.join(bin_dir, generic)
         if os.path.lexists(gp):
             os.remove(gp)
+    man_generic = os.path.join(destdir, "usr", "share", "man", "man1", "python3.1")
+    if os.path.lexists(man_generic):
+        os.remove(man_generic)
 
     # Split into libpython3.14, python3.14, and python3.14-dev packages
     stage_lib = out_dir + "/stage-lib"
@@ -165,7 +171,7 @@ Architecture: {ARCH}
 Section: Libraries
 Priority: optional
 Maintainer: lekhanh9
-Depends: roothide (>= 0.1.0-5), libiosexec1 (>= 1.3.1-4), libncursesw6, libreadline8, libssl3, libffi8, liblzma5, libgdbm6, libsqlite3-1, libintl8, libcrypt2, libuuid16, libz-ng2, libzstd1
+Depends: roothide (>= 0.1.0-5), libiosexec1 (>= 1.3.1-4), libncursesw6, libreadline8, libssl3, libffi8, liblzma5, libgdbm6, libsqlite3-1, libintl8, libuuid16, libzstd1
 Description: Shared library and standard library for Python {PY_VER} on roothide iOS.
 """,
         os.path.join(out_dir, f"libpython{PY_VER}_{PKG_VER}_{ARCH}.deb"),
