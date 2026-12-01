@@ -165,7 +165,7 @@ Architecture: {ARCH}
 Section: Libraries
 Priority: optional
 Maintainer: lekhanh9
-Depends: roothide (>= 0.1.0-5), libiosexec1 (>= 1.3.1-4), libncursesw6, libreadline8, libssl3, libffi8, liblzma5, libgdbm6, libsqlite3-1, libintl8, libcrypt2, libuuid16, libz-ng2
+Depends: roothide (>= 0.1.0-5), libiosexec1 (>= 1.3.1-4), libncursesw6, libreadline8, libssl3, libffi8, liblzma5, libgdbm6, libsqlite3-1, libintl8, libcrypt2, libuuid16, libz-ng2, libzstd1
 Description: Shared library and standard library for Python {PY_VER} on roothide iOS.
 """,
         os.path.join(out_dir, f"libpython{PY_VER}_{PKG_VER}_{ARCH}.deb"),

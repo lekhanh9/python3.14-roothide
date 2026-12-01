@@ -13,9 +13,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install build tools (ldid, dpkg, autoconf, pkg-config, xz)
+      - name: Install build tools (ldid, dpkg, autoconf, pkg-config, xz, openssl@3)
         run: |
-          brew install ldid dpkg autoconf pkg-config xz autoconf-archive
+          brew install ldid dpkg autoconf pkg-config xz autoconf-archive openssl@3
 
       - name: Fetch Procursus roothide sysroot
         run: |
@@ -31,7 +31,7 @@ jobs:
         run: |
           mkdir -p build-host install-host
           cd build-host
-          ../cpython-src/configure --prefix="$GITHUB_WORKSPACE/install-host"
+          ../cpython-src/configure --prefix="$GITHUB_WORKSPACE/install-host" --with-openssl="$(brew --prefix openssl@3)"
           make -j"$(sysctl -n hw.ncpu)"
           make install
 
